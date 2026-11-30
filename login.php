@@ -10,13 +10,42 @@ include("conexion.php");
 
 $error = "";
 
+// Garantiza que exista la tabla usuarios y al menos un admin inicial para pruebas/entregas
+$crearTablaSql = "CREATE TABLE IF NOT EXISTS `usuarios` (
+    `id_usuario` INT(11) NOT NULL AUTO_INCREMENT,
+    `nombreuser` VARCHAR(100) NOT NULL,
+    `identificador` VARCHAR(50) NOT NULL,
+    `pwuser` VARCHAR(255) NOT NULL,
+    `puesto` INT(11) NOT NULL,
+    `status_user` VARCHAR(10) NOT NULL DEFAULT 'ACTA',
+    PRIMARY KEY (`id_usuario`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+if ($conexion->query($crearTablaSql)) {
+    $checkUsers = $conexion->query("SELECT COUNT(*) AS total FROM `usuarios`");
+    if ($checkUsers) {
+        $filaTotal = $checkUsers->fetch_assoc();
+        if (intval($filaTotal['total']) === 0) {
+            $pwDefecto = md5('1234');
+            $conexion->query(
+                "INSERT INTO `usuarios` (`nombreuser`, `identificador`, `pwuser`, `puesto`, `status_user`)
+                 VALUES ('admin', 'ADMIN01', '$pwDefecto', 1, 'ACTA')"
+            );
+        }
+    }
+}
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $usuario = isset($_POST['usuario']) ? $conexion->real_escape_string(trim($_POST['usuario'])) : "";
     $identificador = isset($_POST['identificador']) ? $conexion->real_escape_string(trim($_POST['identificador'])) : "";
     $password = isset($_POST['pw']) ? md5($_POST['pw']) : "";
 
-    // Validamos nombre, identificador y contraseña encriptada
-    $sql = "SELECT * FROM usuarios WHERE nombreuser = '$usuario' AND identificador = '$identificador' AND pwuser = '$password' AND status_user = 'ACTA'";
+    $sql = "SELECT * FROM `usuarios`
+            WHERE `nombreuser` = '$usuario'
+              AND `identificador` = '$identificador'
+              AND `pwuser` = '$password'
+              AND `status_user` = 'ACTA'
+            LIMIT 1";
     $resultado = $conexion->query($sql);
 
     if ($resultado && $resultado->num_rows == 1) {
@@ -142,7 +171,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 </span>
             </div>
             <h3>Sistema Escolar SAEIGH</h3>
-            <p>Tecnológico Nacional de México – ITGAM II</p>
+            <p>Tecnológico Nacional de México &ndash; ITGAM II</p>
         </div>
 
         <div class="login-body">
@@ -169,7 +198,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <label class="form-label">ID Admin / No. Control</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-person-vcard"></i></span>
-                        <input type="text" name="identificador" class="form-control" placeholder="Ej. 241250351" required>
+                        <input type="text" name="identificador" class="form-control" placeholder="Ej. ADMIN01 o 241250351" required>
                     </div>
                 </div>
 
